@@ -1,18 +1,22 @@
 # npm insight
 
-A modern, frontend-only developer tool for exploring npm package metadata, versions, and installation commands. Built with React, TypeScript, and Tailwind CSS.
+A modern, frontend-only developer tool for exploring npm package metadata, versions, download trends, and health metrics. Built with React, TypeScript, and Tailwind CSS.
 
-![1770309304928](image/README/1770309304928.png)
+![npm-insight-preview](image/README/1770309304928.png)
 
 ## Features
 
 - **Instant Package Lookup**: Search any npm package and get immediate results
 - **Latest Version Detection**: Reliably resolves the latest version using jsDelivr's API
-- **Rich Metadata**: View descriptions, license, author, and publish history
-- **Install Commands**: Generate installation commands for npm, yarn, and pnpm
-- **CDN Links**: Get jsDelivr CDN URLs for any package version
+- **Rich Metadata**: View descriptions, license, author, repository, and publish history
+- **Install Commands**: Generate installation commands for npm, yarn, pnpm, and CDN links
+- **Download Statistics**: Interactive charts showing weekly and monthly download trends
+- **Package Health Score**: Comprehensive scoring based on maintenance, popularity, and quality
 - **Version History**: View recent package versions with latest highlighted
-- **Copy to Clipboard**: One-click copying for versions and install commands
+- **Search History**: Automatically saves your recent searches to localStorage
+- **Export & Share**: Download package data as JSON or copy shareable links
+- **Keyboard Shortcuts**: `/` to focus search, `Esc` to clear, arrow keys for history navigation
+- **Copy to Clipboard**: One-click copying for versions, install commands, and URLs
 - **Responsive Design**: Fully functional on mobile and desktop
 - **Debounced Search**: Prevents excessive API calls while typing
 - **Smart Caching**: TanStack Query provides intelligent request caching
@@ -25,8 +29,67 @@ A modern, frontend-only developer tool for exploring npm package metadata, versi
 - **Styling**: Tailwind CSS v4
 - **Data Fetching**: TanStack Query (React Query)
 - **Routing**: React Router DOM
+- **Data Visualization**: Recharts
 - **Icons**: Lucide React
 - **Package Manager**: pnpm
+
+## Who Can Use This App
+
+### For Developers
+
+- **Before Installing**: Check package health, maintenance status, and download trends before adding dependencies
+- **Version Comparison**: Quickly see what's changed between versions
+- **Bundle Analysis**: Make informed decisions about package size and impact
+
+### For Tech Leads & Architects
+
+- **Dependency Audits**: Evaluate package maturity, community adoption, and maintenance frequency
+- **Security Assessment**: Review package health scores and security status
+- **Team Standards**: Ensure team uses well-maintained, popular packages
+
+### For Open Source Maintainers
+
+- **Package Analytics**: Monitor your package's download trends and popularity
+- **Health Monitoring**: Track maintenance status and identify areas for improvement
+- **Community Insights**: Understand how your package is being used
+
+### For Learning & Research
+
+- **API Integration Examples**: Learn how to integrate multiple public APIs
+- **Frontend Patterns**: Study React hooks, caching strategies, and state management
+- **UI/UX Design**: Reference for clean, accessible component design
+
+## Build Your Own
+
+This project serves as a foundation for various developer tools. Here are ideas for your own apps:
+
+### Package Management Tools
+
+- **Dependency Visualizer**: Show dependency trees with interactive graphs
+- **Security Scanner**: Integrate with Snyk or npm audit for vulnerability reports
+- **License Analyzer**: Check license compatibility across your dependencies
+- **Package Comparator**: Side-by-side comparison of multiple packages
+
+### Developer Productivity
+
+- **API Explorer**: Generic tool for testing and documenting REST APIs
+- **Regex Tester**: Visual regex builder with real-time matching
+- **JSON Formatter**: Advanced JSON viewer with filtering and transformation
+- **GitHub Stats Dashboard**: Repository analytics and contributor insights
+
+### Content & Data Tools
+
+- **Hacker News Reader**: Custom frontend for HN with better UX
+- **Dev.to Client**: Alternative interface for dev.to articles
+- **Product Hunt Explorer**: Browse and filter products by category
+- **GitHub Trending**: Customizable trending repositories viewer
+
+### Learning Platforms
+
+- **Code Snippet Manager**: Organize and share code snippets
+- **Tech Stack Builder**: Curate and share technology stacks
+- **Documentation Browser**: Unified interface for multiple doc sources
+- **Tutorial Aggregator**: Collect tutorials from multiple platforms
 
 ## API Strategy
 
@@ -39,8 +102,13 @@ A modern, frontend-only developer tool for exploring npm package metadata, versi
 ### Secondary: npm Registry API
 
 - **Endpoint**: `https://registry.npmjs.org/{package}`
-- **Purpose**: Rich metadata (description, repository, license)
+- **Purpose**: Rich metadata (description, repository, license, download stats)
 - **Fallback**: App works with jsDelivr data alone if npm registry fails
+
+### Downloads API
+
+- **Endpoint**: `https://api.npmjs.org/downloads/range/{range}/{package}`
+- **Purpose**: Download statistics for charts and popularity metrics
 
 ## Getting Started
 
@@ -89,6 +157,7 @@ pnpm preview
 - **Client-side caching**: TanStack Query with 5-minute stale time
 - **Request deduplication**: Automatic prevention of duplicate in-flight requests
 - **Background refetching**: Data stays fresh without blocking UI
+- **Search History**: localStorage persistence for recent searches
 
 ### Error Handling
 
@@ -115,36 +184,32 @@ The application handles multiple error scenarios:
 3. **No Server Cache**: Each client fetches independently
 4. **Limited Private Packages**: Cannot access private npm packages
 
-### Future Roadmap
-
-- [ ] Package comparison feature
-- [ ] Dependency tree visualization
-- [ ] Bundle size analysis
-- [ ] Download statistics charts
-- [ ] Favorite/bookmark packages
-- [ ] Search history
-- [ ] Dark/light theme toggle
-- [ ] PWA support for offline access
-
 ## Project Structure
 
 ```
 src/
 ├── api/
+│   ├── downloads.ts         # Downloads API integration
 │   └── packages.ts          # API layer for npm and jsDelivr
 ├── components/
+│   ├── DownloadChart.tsx    # Download statistics visualization
 │   ├── ErrorDisplay.tsx     # Error state UI
+│   ├── ExportActions.tsx    # Export/share functionality
 │   ├── Footer.tsx           # App footer
 │   ├── Header.tsx           # Navigation header
-│   ├── InstallCommandGenerator.tsx
-│   ├── PackageCard.tsx      # Main package display
-│   ├── SearchInput.tsx      # Search with debounce
+│   ├── PackageCard.tsx      # Main package display with install commands
+│   ├── PackageHealth.tsx    # Health scoring component
+│   ├── SearchHistory.tsx    # Recent searches display
+│   ├── SearchInput.tsx      # Search with keyboard shortcuts
+│   ├── SecurityDashboard.tsx # Security metrics display
 │   ├── Skeletons.tsx        # Loading states
 │   ├── EmptyState.tsx       # Initial/empty UI
 │   └── VersionHistory.tsx   # Version list component
 ├── hooks/
 │   ├── useCopyToClipboard.ts
-│   └── usePackageSearch.ts  # Main search hook with TanStack Query
+│   ├── useExportPackage.ts  # Export functionality
+│   ├── usePackageSearch.ts  # Main search hook with TanStack Query
+│   └── useSearchHistory.ts  # History management
 ├── pages/
 │   ├── AboutPage.tsx        # Architecture documentation
 │   └── HomePage.tsx         # Main search interface
@@ -184,7 +249,9 @@ chore: update dependencies
 
 ## License
 
-MIT © Your Name
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+Copyright (c) 2026 AbhishekChamp
 
 ## Connect
 

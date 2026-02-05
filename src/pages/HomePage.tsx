@@ -1,18 +1,20 @@
+import { useEffect, useState, useCallback } from 'react';
 import { SearchInput } from "@/components/SearchInput";
 import { PackageCard } from "@/components/PackageCard";
-import { InstallCommandGenerator } from "@/components/InstallCommandGenerator";
 import { VersionHistory } from "@/components/VersionHistory";
 import { ErrorDisplay } from "@/components/ErrorDisplay";
 import { EmptyState } from "@/components/EmptyState";
 import { DownloadChart } from "@/components/DownloadChart";
 import { PackageHealth } from "@/components/PackageHealth";
 import { SecurityDashboard } from "@/components/SecurityDashboard";
+import { SearchHistory } from "@/components/SearchHistory";
+import { ExportActions } from "@/components/ExportActions";
 import {
     PackageCardSkeleton,
-    InstallCommandSkeleton,
     VersionHistorySkeleton,
 } from "@/components/Skeletons";
 import { usePackageSearch } from "@/hooks/usePackageSearch";
+import { useSearchHistory } from "@/hooks/useSearchHistory";
 import type { PackageError } from "@/types";
 
 export function HomePage() {
@@ -28,8 +30,41 @@ export function HomePage() {
         refetch,
     } = usePackageSearch();
 
+    const {
+        history,
+        isLoaded: isHistoryLoaded,
+        hasHistory,
+        addToHistory,
+        removeFromHistory,
+        clearHistory,
+    } = useSearchHistory();
+
+    const [isHistoryVisible, setIsHistoryVisible] = useState(false);
+
     const showResults = packageInfo && !isLoading && !isError;
     const showEmpty = !searchTerm && !isLoading;
+
+    // Add to history when package info is loaded
+    useEffect(() => {
+        if (packageInfo && !isLoading && !isError) {
+            addToHistory({
+                packageName: packageInfo.name,
+                description: packageInfo.description,
+                version: packageInfo.latestVersion,
+            });
+        }
+    }, [packageInfo, isLoading, isError, addToHistory]);
+
+    // Check for package query param on mount
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const packageName = params.get('package');
+        if (packageName) {
+            handleSearch(packageName);
+            // Clear the query param without reloading
+            window.history.replaceState({}, '', window.location.pathname);
+        }
+    }, [handleSearch]);
 
     const isPackageError = (err: unknown): err is PackageError => {
         return (
@@ -41,6 +76,31 @@ export function HomePage() {
     };
 
     const showError = isError && error && isPackageError(error);
+
+    const handleHistorySelect = useCallback((packageName: string) => {
+        handleSearch(packageName);
+        setIsHistoryVisible(false);
+    }, [handleSearch]);
+
+    const handleHistoryIndexSelect = useCallback((index: number) => {
+        if (history[index]) {
+            handleSearch(history[index].packageName);
+            setIsHistoryVisible(false);
+        }
+    }, [history, handleSearch]);
+
+    const handleInputFocus = () => {
+        if (hasHistory && !searchTerm) {
+            setIsHistoryVisible(true);
+        }
+    };
+
+    const handleInputBlur = () => {
+        // Delay to allow clicking on history items
+        setTimeout(() => {
+            setIsHistoryVisible(false);
+        }, 200);
+    };
 
     return (
         <div className='min-h-screen flex flex-col'>
@@ -62,7 +122,25 @@ export function HomePage() {
                         onChange={handleSearch}
                         onClear={clearSearch}
                         isValid={isValid}
+                        onFocus={handleInputFocus}
+                        onBlur={handleInputBlur}
+                        isHistoryVisible={isHistoryVisible}
+                        historyCount={history.length}
+                        onHistorySelect={handleHistoryIndexSelect}
                     />
+
+                    {/* Search History */}
+                    {isHistoryLoaded && (
+                        <div className="mt-4 max-w-2xl mx-auto">
+                            <SearchHistory
+                                history={history}
+                                onSelect={handleHistorySelect}
+                                onRemove={removeFromHistory}
+                                onClear={clearHistory}
+                                isVisible={isHistoryVisible && !searchTerm}
+                            />
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -71,8 +149,10 @@ export function HomePage() {
                 {isLoading && (
                     <div className='space-y-6'>
                         <PackageCardSkeleton />
-                        <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
-                            <InstallCommandSkeleton />
+                        <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
+                            <div className='lg:col-span-2'>
+                                <PackageCardSkeleton />
+                            </div>
                             <VersionHistorySkeleton />
                         </div>
                     </div>
@@ -93,24 +173,25 @@ export function HomePage() {
                             <PackageHealth
                                 packageName={packageInfo.name}
                                 lastPublished={packageInfo.lastPublished}
+                                versions={packageInfo.versions}
                             />
                         </div>
 
-                        {/* Security & Tools Grid */}
+                        {/* Security, Export & Tools Grid */}
                         <div className='grid grid-cols-1 lg:grid-cols-3 gap-6'>
                             <SecurityDashboard
                                 packageName={packageInfo.name}
                                 currentVersion={packageInfo.latestVersion}
-                            />
-                            <InstallCommandGenerator
-                                packageName={packageInfo.name}
                             />
                             <VersionHistory
                                 versions={packageInfo.versions}
                                 latestVersion={packageInfo.latestVersion}
                                 packageName={packageInfo.name}
                             />
+                            <ExportActions packageInfo={packageInfo} />
                         </div>
+
+
                     </div>
                 )}
 
